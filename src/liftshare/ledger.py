@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from pathlib import Path
+from time import time
 import sqlite3
 import json
 
@@ -27,6 +28,13 @@ class DispatchRegister:
                     actor TEXT NOT NULL, session TEXT NOT NULL, cursor INTEGER NOT NULL,
                     turn INTEGER NOT NULL, visibility TEXT NOT NULL, anchor TEXT NOT NULL,
                     PRIMARY KEY(actor, session));
+                CREATE TABLE IF NOT EXISTS confirmations (
+                    actor TEXT NOT NULL, session TEXT NOT NULL, confirmation_id TEXT NOT NULL,
+                    cursor INTEGER NOT NULL, turn INTEGER NOT NULL, dimension TEXT NOT NULL,
+                    question TEXT NOT NULL, options TEXT NOT NULL, request_body TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'open', chosen TEXT, receipt_id TEXT,
+                    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+                    PRIMARY KEY(actor, session, confirmation_id));
             ''')
 
     @contextmanager
@@ -123,6 +131,55 @@ class DispatchRegister:
         if row and row[:3] == (cursor, turn - 1, visibility):
             return row[3]
         return ''
+
+    def save_confirmation(self, *, actor, session, confirmation_id, cursor, turn, dimension,
+                          question, options, request_body, now):
+        """持久化一轮确认回执的选项快照；同一回执重复提交时幂等覆盖。"""
+        integer(cursor, 'confirmation cursor')
+        integer(turn, 'confirmation turn', 0, 100000)
+        with self.connect() as db:
+            db.execute('''INSERT INTO confirmations
+                (actor,session,confirmation_id,cursor,turn,dimension,question,options,
+                 request_body,status,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(actor,session,confirmation_id) DO UPDATE SET
+                    cursor=excluded.cursor, turn=excluded.turn, dimension=excluded.dimension,
+                    question=excluded.question, options=excluded.options,
+                    request_body=excluded.request_body, status='open', updated_at=excluded.updated_at''',
+                       (actor, session, confirmation_id, cursor, turn, dimension,
+                        canonical(question), canonical(options), request_body,
+                        'open', now, now))
+        return confirmation_id
+
+    def latest_confirmation(self, actor, session):
+        """取该会话最近一轮确认（含选项快照与原始请求），答复时据此复核。"""
+        with self.connect() as db:
+            row = db.execute('''SELECT actor,session,confirmation_id,cursor,turn,dimension,question,options,
+                                       request_body,status,chosen,receipt_id,created_at
+                                FROM confirmations WHERE actor=? AND session=?
+                                ORDER BY rowid DESC LIMIT 1''',
+                             (actor, session)).fetchone()
+        if row is None:
+            return None
+        return {
+            'actor': row[0], 'session': row[1], 'confirmation_id': row[2],
+            'cursor': row[3], 'turn': row[4], 'dimension': row[5],
+            'question': json.loads(row[6]),
+            'options': json.loads(row[7]), 'request_body': row[8],
+            'status': row[9], 'chosen': row[10], 'receipt_id': row[11],
+            'created_at': row[12], 'request': json.loads(row[8]),
+        }
+
+    def mark_confirmation(self, actor, session, confirmation_id, status,
+                          chosen=None, receipt_id=None, now=None):
+        with self.connect() as db:
+            db.execute('''UPDATE confirmations SET status=?,
+                              chosen=COALESCE(?, chosen),
+                              receipt_id=COALESCE(?, receipt_id),
+                              updated_at=?
+                          WHERE actor=? AND session=? AND confirmation_id=?''',
+                       (status, chosen, receipt_id, now if now is not None else int(time()),
+                        actor, session, confirmation_id))
 
     def record(self, actor, request, pickup_revision, reply, conversation=None):
         with self.connect() as db:

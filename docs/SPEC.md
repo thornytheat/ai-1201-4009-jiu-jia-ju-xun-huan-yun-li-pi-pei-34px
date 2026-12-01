@@ -8,6 +8,8 @@
 `POST /load-plan/batch` 接收最多 30 个无会话请求，返回逐条结果与汇总。
 `POST /load-plan/inspect` 返回查询归一、来源、许可过滤、召回和排序的统计，需要运营角色。
 
+含糊指代（如“那边的柜子”）走同一会话的确认回执：首轮 `POST /load-plan` 返回 `status: "confirmation-required"` 与单一问题 `question`（一个维度、可见家具选项、各解读的装车结果和剩余时间），此时不签发装车单；下一轮同 `session`、递增正整数 `turn` 并带 `answer`（`option_id` 或维度取值）。答复时若选中委托已撤回/失效/越权/被限制，服务以 409 返回 `status: "signing-refused"` 且拒绝签单；否则返回选中委托的标准装车回执。详见 [规则和退化场景](DEPTH.md) 的 M7 小节。
+
 ## 发布与回滚
 
 `POST /publications` 需要 `expected_cursor`、`effective` 和 `patch`。

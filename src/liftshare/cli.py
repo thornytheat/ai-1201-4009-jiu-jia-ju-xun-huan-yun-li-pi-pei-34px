@@ -42,7 +42,7 @@ def options():
     action = cli.add_subparsers(dest='command',required=True)
     for command in ('seed','demo'):
         action.add_parser(command).add_argument('--sample',default=SAMPLE)
-    for command in ('load-plan','inspect','batch','publish','rollback'):
+    for command in ('load-plan','confirm','answer','inspect','batch','publish','rollback'):
         action.add_parser(command).add_argument('input',help='JSON file or - for standard input')
     action.add_parser('versions')
     return cli
@@ -58,7 +58,10 @@ def execute(args):
     if args.command == 'versions':
         return engine.store.timeline()
     body = read(args.input)
-    paths = {'load-plan':lambda:engine.decide(body,actor),'inspect':lambda:engine.diagnostics(body,actor),
+    paths = {'load-plan':lambda:engine.decide(body,actor),
+             'confirm':lambda:engine.decide(body,actor),
+             'answer':lambda:engine.decide(body,actor),
+             'inspect':lambda:engine.diagnostics(body,actor),
              'batch':lambda:engine.batch(body,actor),'publish':lambda:engine.publish(body),
              'rollback':lambda:engine.rollback(body)}
     return paths[args.command]()

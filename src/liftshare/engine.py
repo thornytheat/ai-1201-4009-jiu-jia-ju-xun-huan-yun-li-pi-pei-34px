@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import time
 import json
@@ -8,9 +8,11 @@ from .ledger import DispatchRegister
 from .pickup_intake import service as intake
 from .lift_events import service as sources
 from .vehicle_windows import service as recall
+from .vehicle_windows.contracts import Lexicon
 from .lift_capacity import service as gate
 from .route_diversity import service as order
 from .loading_sheet import service as dispatch
+from .confirmation import service as confirm
 
 
 @dataclass
@@ -26,7 +28,7 @@ class SearchSession:
     partition: str
 
     @classmethod
-    def begin(cls, desk, ticket, principal, now, frame_pair=None):
+    def begin(cls, desk, ticket, principal, now, frame_pair=None, scope_ids=None):
         inquiry = object_value(ticket,'search ticket')
         point = integer(inquiry.get('at',now),'as-of time')
         if point != now and not principal.operator:
@@ -39,7 +41,19 @@ class SearchSession:
             prompt = desk.contextual_hint(principal.key,session.strip(),ordinal,latest,partition)
         fitted = intake.preflight(inquiry,principal,view,now,prompt)
         register = sources.resolve(view,fitted)
+        if scope_ids:
+            wanted = frozenset(scope_ids)
+            # 答复已锁定具体委托：把该档案的词项并入检索词，避免含糊原文无法命中。
+            scope_terms = tuple(dict.fromkeys(
+                term for record in register.records if record.key in wanted
+                for term in Lexicon.build(record).sentence_terms()))
+            if scope_terms:
+                fitted = replace(fitted, collection_terms=tuple(
+                    dict.fromkeys((*fitted.collection_terms, *scope_terms))))
         eligible, excluded = gate.filter_records(fitted,register,view)
+        if scope_ids:
+            wanted = frozenset(scope_ids)
+            eligible = tuple(record for record in eligible if record.key in wanted)
         similar = recall.retrieve(fitted,register,eligible,view)
         return cls(inquiry,point,view,fitted,register,eligible,excluded,similar,partition)
 
@@ -100,8 +114,15 @@ class LiftDesk:
         return self.store.status()
 
     def decide(self, request, principal):
-        opened = SearchSession.begin(self.store,request,principal,self.clock())
-        return opened.document(self.store,principal)
+        raw = object_value(request, 'query')
+        choice = confirm.parse_answer(raw)
+        if choice is not None and isinstance(raw.get('session'), str) and raw.get('session'):
+            return confirm.answer_turn(self, raw, principal, choice)
+        opened = SearchSession.begin(self.store, request, principal, self.clock())
+        confirmation = confirm.start_turn(self.store, opened, request, principal)
+        if confirmation is not None:
+            return confirmation
+        return opened.document(self.store, principal)
 
     def diagnostics(self, request, principal):
         if not principal.operator:

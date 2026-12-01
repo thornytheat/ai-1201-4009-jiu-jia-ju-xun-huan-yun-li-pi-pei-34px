@@ -9,11 +9,14 @@ import sqlite3
 
 from .domain import RouteCoordinator, InputError, RevisionConflict, canonical
 from .engine import LiftDesk, fixture_at, sample_actor
+from .confirmation.contracts import ConfirmationRefused
 
 
 ENDPOINT = '/load-plan'
 ROUTES = {'GET':['/healthz','/routes','/versions'],
-          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback']}
+          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback',
+                  ENDPOINT+'/confirm', ENDPOINT+'/answer', ENDPOINT+'/confirmation', ENDPOINT+'/clarify',
+                  '/confirmations', '/confirmation', '/clarify']}
 
 
 def credentials(settings, demo):
@@ -101,10 +104,19 @@ def handler_for(engine, accounts):
                 body = self.read_json()
                 services = {ENDPOINT:lambda:engine.decide(body,caller), ENDPOINT+'/batch':lambda:engine.batch(body,caller),
                             ENDPOINT+'/inspect':lambda:engine.diagnostics(body,caller),
-                            '/publications':lambda:engine.publish(body), '/rollback':lambda:engine.rollback(body)}
+                            '/publications':lambda:engine.publish(body), '/rollback':lambda:engine.rollback(body),
+                            ENDPOINT+'/confirm':lambda:engine.decide(body,caller),
+                            ENDPOINT+'/answer':lambda:engine.decide(body,caller),
+                            ENDPOINT+'/confirmation':lambda:engine.decide(body,caller),
+                            ENDPOINT+'/clarify':lambda:engine.decide(body,caller),
+                            '/confirmations':lambda:engine.decide(body,caller),
+                            '/confirmation':lambda:engine.decide(body,caller),
+                            '/clarify':lambda:engine.decide(body,caller)}
                 answer = services[address]()
                 code = HTTPStatus.CREATED if address=='/publications' else HTTPStatus.OK
                 self.reply(code,answer)
+            except ConfirmationRefused as exc:
+                self.reply(HTTPStatus.CONFLICT, exc.document)
             except RevisionConflict as exc:
                 self.reply(HTTPStatus.CONFLICT,{'error':str(exc)})
             except (InputError, json.JSONDecodeError, UnicodeDecodeError) as exc:
