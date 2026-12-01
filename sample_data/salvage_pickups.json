@@ -1,0 +1,240 @@
+{
+  "actor": "lift-desk",
+  "roles": [
+    "logistics"
+  ],
+  "clock": 12000,
+  "effective": 9600,
+  "request": {
+    "text": "solid wood",
+    "context": {
+      "window": [
+        12200,
+        14400
+      ],
+      "requested": 1,
+      "zone": "inner-west",
+      "required": [
+        "blanket"
+      ],
+      "vehicle_volume": 950,
+      "vehicle_mass": 90,
+      "door_width_cm": 92
+    },
+    "limit": 4
+  },
+  "initial": {
+    "records": [
+      {
+        "id": "lift-2",
+        "label": "Solid wood bench",
+        "group": "seating",
+        "text": "Solid wood bench",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "capacity": 2,
+          "reserved": 0,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12000,
+            13600
+          ],
+          "collection_code": "W28",
+          "volume_l": 450,
+          "mass_kg": 35,
+          "lift_width_cm": 110,
+          "short_side_cm": 80,
+          "zone": "inner-west"
+        }
+      },
+      {
+        "id": "lift-8",
+        "label": "Solid wood lamp stand",
+        "group": "lighting",
+        "text": "Solid wood lamp stand",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "capacity": 2,
+          "reserved": 0,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12400,
+            14400
+          ],
+          "collection_code": "X20",
+          "volume_l": 180,
+          "mass_kg": 15,
+          "lift_width_cm": 90,
+          "short_side_cm": 54,
+          "zone": "inner-west"
+        }
+      },
+      {
+        "id": "lift-9",
+        "label": "Solid wood wardrobe",
+        "group": "storage",
+        "text": "Solid wood wardrobe",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "capacity": 1,
+          "reserved": 0,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12300,
+            14300
+          ],
+          "collection_code": "W27",
+          "volume_l": 810,
+          "mass_kg": 70,
+          "lift_width_cm": 85,
+          "short_side_cm": 98,
+          "zone": "inner-west"
+        }
+      },
+      {
+        "id": "lift-4",
+        "label": "Solid wood low chest",
+        "group": "storage",
+        "text": "Solid wood low chest",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "capacity": 1,
+          "reserved": 1,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12200,
+            13500
+          ],
+          "collection_code": "G10",
+          "volume_l": 320,
+          "mass_kg": 42,
+          "lift_width_cm": 94,
+          "short_side_cm": 70,
+          "zone": "inner-west"
+        }
+      },
+      {
+        "id": "scheduled-replacement",
+        "label": "Solid wood bench",
+        "group": "seating",
+        "text": "Solid wood bench",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 12060,
+        "until": 21600,
+        "updated": 12060,
+        "meta": {
+          "capacity": 2,
+          "reserved": 0,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12000,
+            13600
+          ],
+          "collection_code": "W28",
+          "volume_l": 450,
+          "mass_kg": 35,
+          "lift_width_cm": 110,
+          "short_side_cm": 80,
+          "zone": "inner-west"
+        }
+      },
+      {
+        "id": "invalid-record",
+        "label": "",
+        "group": "seating",
+        "text": "Solid wood bench",
+        "tags": [
+          "wood"
+        ],
+        "roles": [],
+        "begin": 9600,
+        "until": 21600,
+        "updated": 9950,
+        "meta": {
+          "capacity": 2,
+          "reserved": 0,
+          "handles": [
+            "blanket"
+          ],
+          "slot": [
+            12000,
+            13600
+          ],
+          "collection_code": "W28",
+          "volume_l": 450,
+          "mass_kg": 35,
+          "lift_width_cm": 110,
+          "short_side_cm": 80,
+          "zone": "inner-west"
+        }
+      }
+    ],
+    "rules": [],
+    "signals": [],
+    "campaigns": [],
+    "exposures": [],
+    "config": {}
+  },
+  "incident": {
+    "effective": 11000,
+    "expected_cursor": 1,
+    "patch": {
+      "holds": [
+        {
+          "id": "*",
+          "begin": 11000,
+          "until": 12400,
+          "reason": "control desk hold"
+        },
+        {
+          "id": "lift-2",
+          "begin": 11000,
+          "until": 11000,
+          "reason": "invalid same-point hold"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "normal": "stage-shared-vehicle",
+    "degraded": "manual-review",
+    "first": "lift-2"
+  }
+}
